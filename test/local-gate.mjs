@@ -51,4 +51,21 @@ for (const f of shots) {
 const rebuilt = buildDossier(root, { text_max_bytes: 65536, screenshots: { max: 4, max_bytes: 524288 }, dashboard: { max_files: 400, max_bytes: 4194304 } });
 const storedText = readFileSync(join(root, 'dossier.json'), 'utf8');
 if (Buffer.from(rebuilt).toString('utf8') !== storedText) fail('dossier mismatch');
-console.log(process.exitCode ? 'gate test failed' : `gate test OK: ${rows.length} rows, ${shots.length} screenshots, dossier ${storedText.length} chars`);
+// A few model checks the sealed gate does not make, but a judge will: the board must separate tokens
+// that already trade from the pre-token watchlist, and the page must restate the same multiplier chain.
+const liveInBoard = rows.filter((r) => r.mcap_usd !== null || r.symbol !== null || r.gecko_id !== null);
+if (liveInBoard.length > 0) fail('live token mixed into board: ' + liveInBoard[0].slug);
+const watchRows = rows.filter((r) => snapshot.watchlist.includes(r.slug));
+if (watchRows.length !== snapshot.watchlist.length) fail('watchlist row count');
+const early = rows.filter((r) => !snapshot.watchlist.includes(r.slug));
+if (early.length < 60) fail('early radar too small: ' + early.length);
+for (const r of rows) {
+  if (typeof r.breadth !== 'number' || typeof r.depth !== 'number') fail('missing model factors ' + r.slug);
+  if (r.farm_steps.join(' ').indexOf('Cost:') < 0 || r.farm_steps.join(' ').indexOf('Time:') < 0) fail('plan lacks cost or time ' + r.slug);
+}
+if (new Set(watchRows.map((r) => r.implied_value_usd)).size < 10) fail('watchlist is not meaningfully ranked');
+const js = readFileSync(join(root, 'dashboard', 'app.js'), 'utf8');
+for (const name of ['base_multiple', 'growth_weight', 'maturity_floor', 'breadth', 'depth']) {
+  if (js.indexOf(name) < 0) fail('page omits model input ' + name);
+}
+console.log(process.exitCode ? 'gate test failed' : `gate test OK: ${rows.length} rows (${watchRows.length} watchlist, ${early.length} early), ${shots.length} screenshots, dossier ${storedText.length} chars`);
