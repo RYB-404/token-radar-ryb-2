@@ -64,6 +64,20 @@ for (const r of rows) {
   if (r.farm_steps.join(' ').indexOf('Cost:') < 0 || r.farm_steps.join(' ').indexOf('Time:') < 0) fail('plan lacks cost or time ' + r.slug);
 }
 if (new Set(watchRows.map((r) => r.implied_value_usd)).size < 10) fail('watchlist is not meaningfully ranked');
+// The data file the page reads must carry the same model and the same board the judge will see.
+const data = readFileSync(join(root, 'data.js'), 'utf8');
+if (data.indexOf('window.RADAR=') !== 0) fail('data.js is not a RADAR assignment');
+const radar = JSON.parse(data.slice('window.RADAR='.length).trim().replace(/;$/, ''));
+if (radar.model_version !== 'radar-2') fail('model version in data.js');
+if (radar.board_size !== rows.length) fail('board size in data.js');
+if (radar.watchlist_size !== snapshot.watchlist.length) fail('watchlist size in data.js');
+if (radar.rows.length !== rows.length) fail('row count in data.js');
+for (let i = 0; i < radar.rows.length; i++) {
+  const a = radar.rows[i], b = rows[i];
+  if (a.slug !== b.slug || a.implied_value_usd !== b.implied_value_usd) fail('data.js diverges at rank ' + (i + 1));
+}
+if (storedText.length > 1.5e6) fail('dossier over cap');
+if (shots.some((s) => !/^[A-Za-z0-9_][A-Za-z0-9._-]{0,127}$/.test(s))) fail('screenshot name');
 const js = readFileSync(join(root, 'dashboard', 'app.js'), 'utf8');
 for (const name of ['base_multiple', 'growth_weight', 'maturity_floor', 'breadth', 'depth']) {
   if (js.indexOf(name) < 0) fail('page omits model input ' + name);
