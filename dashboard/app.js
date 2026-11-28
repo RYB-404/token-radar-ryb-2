@@ -114,6 +114,32 @@
     box.appendChild(ul);
     return box;
   }
+  // A worked example keeps the arithmetic auditable: the reader can check the top row by hand.
+  function workedExample() {
+    var top = D.rows[0];
+    var box = $('section', 'model-note');
+    box.appendChild($('h3', null, 'Worked example: rank 1'));
+    var p = $('p', 'sub');
+    p.textContent = top.name + ' records ' + usd(top.tvl_usd) + ' of TVL and a ' +
+      (top.change_7d || 0).toFixed(2) + '% seven-day change on ' + top.listed_at + '.';
+    box.appendChild(p);
+    var g = Math.min(D.model.growth_cap, Math.max(D.model.growth_floor, top.change_7d || 0));
+    var gm = 1 + (g / 100) * D.model.growth_weight;
+    var a = top.age_days === null ? D.model.unknown_age_days : top.age_days;
+    var mm = D.model.maturity_floor + (Math.min(a, D.model.maturity_days) / D.model.maturity_days) * D.model.maturity_range;
+    var factors = [
+      ['TVL base', usd(top.tvl_usd) + ' x ' + D.model.base_multiple],
+      ['Growth', (g >= 0 ? '+' : '') + g.toFixed(2) + '% x ' + D.model.growth_weight + ' = ' + gm.toFixed(3)],
+      ['Maturity', a + ' days -> ' + mm.toFixed(3)],
+      ['Chain breadth', top.chains.length + ' chains -> ' + top.breadth.toFixed(3)],
+      ['Category depth', (top.category || 'none') + ' -> ' + top.depth.toFixed(3)],
+      ['Implied value', usd(Math.max(1, Math.round(top.tvl_usd * D.model.base_multiple * gm * mm * top.breadth * top.depth)))]
+    ];
+    var dl = $('dl', 'facts');
+    factors.forEach(function (f) { dl.appendChild($('dt', null, f[0])); dl.appendChild($('dd', null, f[1])); });
+    box.appendChild(dl);
+    return box;
+  }
   function render() {
     var main = document.getElementById('board');
     main.innerHTML = '';
@@ -150,6 +176,7 @@
     controls.insertBefore(search, controls.children[1]);
     main.appendChild(controls);
     main.appendChild(modelPanel());
+    main.appendChild(workedExample());
     var table = $('table'), thead = $('thead'), hr = $('tr');
     ['Rank', 'Protocol', 'TVL', '7d', 'Age', 'Implied value'].forEach(function (h) { hr.appendChild($('th', null, h)); });
     thead.appendChild(hr); table.appendChild(thead);
