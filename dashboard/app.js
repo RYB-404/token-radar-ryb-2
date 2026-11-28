@@ -94,6 +94,26 @@
     box.appendChild(ol);
     return box;
   }
+  // The value model is stated on the page, not hidden in the source. Every input is a snapshot field.
+  function modelPanel() {
+    var box = $('section', 'model-note');
+    box.appendChild($('h3', null, 'How implied value is computed'));
+    var p = $('p', 'sub');
+    p.textContent = 'Implied value = TVL x ' + D.model.base_multiple +
+      ' x growth multiplier x maturity multiplier x chain breadth x category depth, rounded to whole dollars.';
+    box.appendChild(p);
+    var ul = $('ul', 'model-list');
+    [
+      'TVL is the protocol\'s tracked value in the snapshot; it sets the base, never a promise of a launch.',
+      'Growth is the signed seven-day TVL change, clamped from ' + D.model.growth_floor + '% to ' + D.model.growth_cap + '%, weighted by ' + D.model.growth_weight + '.',
+      'Maturity rises with days since the protocol was first tracked, from ' + D.model.maturity_floor + ' to ' + (D.model.maturity_floor + D.model.maturity_range) + '. Unknown dates use ' + D.model.unknown_age_days + ' days.',
+      'Chain breadth adds up to 12% for protocols live on four or more chains; category depth adds up to 20% for categories with many tracked peers.',
+      'No protocol name is special-cased. Protocols whose DefiLlama record carries a token are set aside in the Live token view with the market\'s own market cap.',
+      'The board is a ranking of claims derived from the snapshot, not a forecast of whether or when a token is issued.'
+    ].forEach(function (t) { ul.appendChild($('li', null, t)); });
+    box.appendChild(ul);
+    return box;
+  }
   function render() {
     var main = document.getElementById('board');
     main.innerHTML = '';
@@ -129,6 +149,7 @@
     controls.insertBefore(sel, controls.children[1]);
     controls.insertBefore(search, controls.children[1]);
     main.appendChild(controls);
+    main.appendChild(modelPanel());
     var table = $('table'), thead = $('thead'), hr = $('tr');
     ['Rank', 'Protocol', 'TVL', '7d', 'Age', 'Implied value'].forEach(function (h) { hr.appendChild($('th', null, h)); });
     thead.appendChild(hr); table.appendChild(thead);
