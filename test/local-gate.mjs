@@ -78,6 +78,12 @@ for (let i = 0; i < radar.rows.length; i++) {
 }
 if (storedText.length > 1.5e6) fail('dossier over cap');
 if (shots.some((s) => !/^[A-Za-z0-9_][A-Za-z0-9._-]{0,127}$/.test(s))) fail('screenshot name');
+const css = readFileSync(join(root, 'dashboard', 'app.css'), 'utf8');
+if (/https?:\/\//.test(css)) fail('network address in CSS');
+const html = readFileSync(join(root, 'dashboard', 'index.html'), 'utf8');
+if (/<style[\s>]/.test(html)) fail('inline style body in HTML');
+if (html.indexOf('app.css') < 0 || html.indexOf('app.js') < 0 || html.indexOf('../data.js') < 0) fail('HTML does not load its own files');
+console.log('page assets checked: css ' + css.length + ' chars, html ' + html.length + ' chars');
 const js = readFileSync(join(root, 'dashboard', 'app.js'), 'utf8');
 for (const name of ['base_multiple', 'growth_weight', 'maturity_floor', 'breadth', 'depth']) {
   if (js.indexOf(name) < 0) fail('page omits model input ' + name);
